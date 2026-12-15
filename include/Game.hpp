@@ -28,8 +28,6 @@ private:
 
     void update(float dt);
 
-    void render();
-
     void resetPositions();
 
     bool resolvePaddleCollision();
@@ -45,9 +43,10 @@ private:
     Renderer m_renderer;
     Player m_player;
     Ball m_ball;
-    std::vector<RectEntity> m_blocks;
-    bool m_running{true};
+    std::vector<RectEntity> m_bricks;
+    bool m_running{false};
     std::uint32_t m_lives;
+    std::uint32_t m_score{0};
 };
 
 } // namespace breakout

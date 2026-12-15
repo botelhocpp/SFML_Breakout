@@ -11,7 +11,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 find_package(SFML 3.1 REQUIRED COMPONENTS Graphics Window System)
 
-add_executable(main
+add_executable(breakout
     src/Main.cpp
     src/Renderer.cpp
     src/Player.cpp
@@ -19,14 +19,20 @@ add_executable(main
     src/Game.cpp
 )
 
-target_link_libraries(main PRIVATE
+target_link_libraries(breakout PRIVATE
     SFML::Graphics
     SFML::Window
     SFML::System
 )
 
-target_include_directories(main PRIVATE
+target_include_directories(breakout PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT main)
+set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT breakout)
+
+add_custom_command(TARGET breakout POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/assets"
+            "$<TARGET_FILE_DIR:breakout>/assets"
+)

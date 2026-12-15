@@ -9,9 +9,6 @@
 #include "Config.hpp"
 #include "Utils.hpp"
 
-constexpr float window_width = static_cast<float>(breakout::config::window::width);
-constexpr float window_height = static_cast<float>(breakout::config::window::height);
-
 namespace {
 
 bool checkCollision(breakout::RectEntity const& entity_01, breakout::RectEntity const& entity_02) {
@@ -33,27 +30,32 @@ bool checkCollision(breakout::RectEntity const& entity_01, breakout::RectEntity 
 
 }
 
+constexpr auto window_width = static_cast<std::uint32_t>(breakout::config::window::width);
+constexpr auto window_height = static_cast<std::uint32_t>(breakout::config::window::height);
+
+constexpr auto go_nowhere = 0.f;
+constexpr auto go_left = -1.f;
+constexpr auto go_right = 1.f;
+
 breakout::Game::Game() :
     m_window (
-        sf::VideoMode({config::window::width, config::window::height}),
+        sf::VideoMode({window_width, window_height}),
         config::window::title
     ),
     m_player (
-        sf::Vector2f{utils::centerAxis(window_width, config::player::width), config::player::pos_y},
+        sf::Vector2f{utils::centerAxis(config::window::width, config::player::width), config::player::pos_y},
         sf::Vector2f{config::player::width, config::player::height},
         config::player::speed
     ),
     m_ball (
-        sf::Vector2f{utils::centerAxis(window_width, config::ball::size), config::ball::pos_y},
+        sf::Vector2f{utils::centerAxis(config::window::width, config::ball::size), config::ball::pos_y},
         sf::Vector2f{config::ball::size, config::ball::size},
         sf::Vector2f{config::ball::speed_x, config::ball::speed_y}
     ),
-    m_blocks (
+    m_bricks (
         createBlocks()
     ),
-    m_lives(config::game::lives) {
-
-}
+    m_lives(config::game::lives) {}
 
 void breakout::Game::run() {
     sf::Clock frame_clock;
@@ -67,23 +69,23 @@ void breakout::Game::run() {
 
         update(clamped_dt);
 
-        render();
+        m_renderer.render(m_window, m_player, m_ball, m_bricks, m_lives, m_score);
     }
 }
 
 std::vector<breakout::RectEntity> breakout::Game::createBlocks() {
-    std::vector<RectEntity> blocks;
-    blocks.reserve(static_cast<std::size_t>(config::blocks::rows * config::blocks::cols));
+    std::vector<RectEntity> bricks;
+    bricks.reserve(static_cast<std::size_t>(config::bricks::rows * config::bricks::cols));
 
-    for (int r = 0; r < config::blocks::rows; r++) {
-        for (int c = 0; c < config::blocks::cols; c++) {
-            const float x = config::blocks::start_x + static_cast<float>(c) * (config::blocks::width + config::blocks::gap);
-            const float y = config::blocks::start_y + static_cast<float>(r) * (config::blocks::height + config::blocks::gap);
-            blocks.emplace_back(sf::Vector2f{x, y}, sf::Vector2f{config::blocks::width, config::blocks::height});
+    for (int r = 0; r < config::bricks::rows; r++) {
+        for (int c = 0; c < config::bricks::cols; c++) {
+            const float x = config::bricks::start_x + static_cast<float>(c) * (config::bricks::width + config::bricks::gap);
+            const float y = config::bricks::start_y + static_cast<float>(r) * (config::bricks::height + config::bricks::gap);
+            bricks.emplace_back(sf::Vector2f{x, y}, sf::Vector2f{config::bricks::width, config::bricks::height});
         }
     }
 
-    return blocks;
+    return bricks;
 }
 
 void breakout::Game::processEvents() {
@@ -106,28 +108,30 @@ void breakout::Game::processEvents() {
 void breakout::Game::update(float dt) {
         const float dir_x = readHorizontalInput();
 
-        m_player.moveHorizontal(dir_x, dt, 0.f, window_width);
+        if(dir_x != go_nowhere && !m_running) {
+            m_running = true;
+        }
 
-        m_ball.update(dt, 0.f, window_width, 0.f);
+        m_player.moveHorizontal(dir_x, dt, 0.f, config::window::width);
+
+        if(m_running) {
+            m_ball.update(dt, 0.f, config::window::width, 0.f);    
+        }
 
         resolvePaddleCollision();
 
         resolveBlocksCollision();
 
-        // Handles win/loss or reset conditions if all blocks are cleared or the ball drops past the bottom.
         if(resolveFloorCollision()) {
-            // m_lives--;
+            m_lives--;
             resetPositions();
+            m_running = false;
         }
 }
 
-void breakout::Game::render() {
-    m_renderer.render(m_window, m_player, m_ball, m_blocks);
-}
-
 void breakout::Game::resetPositions() {
-    m_player.setPosition({utils::centerAxis(window_width, config::player::width), config::player::pos_y});
-    m_ball.setPosition({utils::centerAxis(window_width, config::ball::size), config::ball::pos_y});
+    m_player.setPosition({utils::centerAxis(config::window::width, config::player::width), config::player::pos_y});
+    m_ball.setPosition({utils::centerAxis(config::window::width, config::ball::size), config::ball::pos_y});
 }
 
 bool breakout::Game::resolvePaddleCollision() {
@@ -148,12 +152,13 @@ bool breakout::Game::resolvePaddleCollision() {
 }
 
 bool breakout::Game::resolveBlocksCollision() {
-    const auto removed = std::erase_if(m_blocks, [&](auto const& block) {
-        return checkCollision(m_ball, block);
+    const auto removed = std::erase_if(m_bricks, [&](auto const& brick) {
+        return checkCollision(m_ball, brick);
     });
 
     if (removed > 0) {
         m_ball.bounceY();
+        m_score += removed * config::game::points_per_brick;
         return true;
     }
 
@@ -161,7 +166,7 @@ bool breakout::Game::resolveBlocksCollision() {
 }
 
 bool breakout::Game::resolveFloorCollision() {
-    return m_ball.getPosition().y >= window_height;
+    return m_ball.getPosition().y >= config::window::height;
 }
 
 float breakout::Game::readHorizontalInput() const {
