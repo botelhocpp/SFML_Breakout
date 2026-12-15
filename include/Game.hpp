@@ -1,4 +1,4 @@
-// Copyright (c) 2024 AccessHub
+// Copyright (c) 2026 Pedro Botelho
 // All rights reserved
 
 #pragma once
@@ -7,6 +7,7 @@
 
 #include <SFML/Graphics.hpp>
 
+#include "AudioManager.hpp"
 #include "Ball.hpp"
 #include "Player.hpp"
 #include "Renderer.hpp"
@@ -32,7 +33,7 @@ private:
 
     bool resolvePaddleCollision();
 
-    bool resolveBlocksCollision();
+    std::size_t resolveBlocksCollision();
 
     bool resolveFloorCollision();
 
@@ -43,6 +44,7 @@ private:
     Renderer m_renderer;
     Player m_player;
     Ball m_ball;
+    AudioManager m_audio;
     std::vector<RectEntity> m_bricks;
     bool m_running{false};
     std::uint32_t m_lives;

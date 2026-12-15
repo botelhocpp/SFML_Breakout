@@ -1,4 +1,4 @@
-// Copyright (c) 2024 AccessHub
+// Copyright (c) 2026 Pedro Botelho
 // All rights reserved
 
 #include "Game.hpp"
@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <algorithm>
 
+#include "AudioManager.hpp"
 #include "Config.hpp"
 #include "Utils.hpp"
 
@@ -59,6 +60,8 @@ breakout::Game::Game() :
 
 void breakout::Game::run() {
     sf::Clock frame_clock;
+
+    m_audio.playBgm();
 
     while (m_window.isOpen()) {
         processEvents();
@@ -118,11 +121,17 @@ void breakout::Game::update(float dt) {
             m_ball.update(dt, 0.f, config::window::width, 0.f);    
         }
 
-        resolvePaddleCollision();
+        if(resolvePaddleCollision()) {
+            m_audio.playPaddleHitSfx();
+        }
 
-        resolveBlocksCollision();
+        auto brick_count = resolveBlocksCollision(); 
+        while (brick_count--) {
+            m_audio.playBrickHitSfx();
+        }
 
         if(resolveFloorCollision()) {
+            m_audio.playLifeLostSfx();
             m_lives--;
             resetPositions();
             m_running = false;
@@ -151,7 +160,7 @@ bool breakout::Game::resolvePaddleCollision() {
     return false;
 }
 
-bool breakout::Game::resolveBlocksCollision() {
+std::size_t breakout::Game::resolveBlocksCollision() {
     const auto removed = std::erase_if(m_bricks, [&](auto const& brick) {
         return checkCollision(m_ball, brick);
     });
@@ -159,10 +168,9 @@ bool breakout::Game::resolveBlocksCollision() {
     if (removed > 0) {
         m_ball.bounceY();
         m_score += removed * config::game::points_per_brick;
-        return true;
     }
 
-    return false;
+    return removed;
 }
 
 bool breakout::Game::resolveFloorCollision() {

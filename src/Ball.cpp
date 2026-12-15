@@ -1,4 +1,4 @@
-// Copyright (c) 2024 AccessHub
+// Copyright (c) 2026 Pedro Botelho
 // All rights reserved
 
 #include "Ball.hpp"

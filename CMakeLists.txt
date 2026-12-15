@@ -1,4 +1,4 @@
-# Copyright (c) 2024 AccessHub
+# Copyright (c) 2026 Pedro Botelho
 # All rights reserved
 
 cmake_minimum_required(VERSION 3.28)
@@ -9,10 +9,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-find_package(SFML 3.1 REQUIRED COMPONENTS Graphics Window System)
+find_package(SFML 3.1 REQUIRED COMPONENTS 
+    Graphics 
+    Window
+    System
+    Audio
+)
 
 add_executable(breakout
     src/Main.cpp
+    src/AudioManager.cpp
     src/Renderer.cpp
     src/Player.cpp
     src/Ball.cpp
@@ -23,6 +29,7 @@ target_link_libraries(breakout PRIVATE
     SFML::Graphics
     SFML::Window
     SFML::System
+    SFML::Audio
 )
 
 target_include_directories(breakout PRIVATE

@@ -1,9 +1,10 @@
-// Copyright (c) 2024 AccessHub
+// Copyright (c) 2026 Pedro Botelho
 // All rights reserved
 
 #include "Renderer.hpp"
 
 #include "Config.hpp"
+#include "Resources.hpp"
 
 namespace {
 
@@ -73,15 +74,15 @@ void breakout::Renderer::loadTexture(std::optional<sf::Texture>& target, std::st
 
 void breakout::Renderer::loadResources() {
     sf::Font font;
-    if (font.openFromFile(config::resources::font)) {
+    if (font.openFromFile(resources::visuals::font)) {
         m_font = std::move(font);
     }
     
-    loadTexture(m_heart_texture,      config::resources::lives,            true);
-    loadTexture(m_background_texture, config::resources::background,       true);
-    loadTexture(m_player_texture,     config::resources::bat_blue,         false);
-    loadTexture(m_ball_texture,       config::resources::ball_yellow,      false);
-    loadTexture(m_brick_texture,      config::resources::brick_blue_small, false);
+    loadTexture(m_heart_texture,      resources::visuals::lives,            true);
+    loadTexture(m_background_texture, resources::visuals::background,       true);
+    loadTexture(m_player_texture,     resources::visuals::bat_blue,         false);
+    loadTexture(m_ball_texture,       resources::visuals::ball_yellow,      false);
+    loadTexture(m_brick_texture,      resources::visuals::brick_blue_small, false);
 }
 
 void breakout::Renderer::render (
