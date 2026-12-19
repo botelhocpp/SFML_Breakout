@@ -10,6 +10,7 @@
 #include "Ball.hpp"
 #include "Player.hpp"
 #include "RectEntity.hpp"
+#include "EndPopup.hpp"
 
 namespace breakout {
 
@@ -21,12 +22,16 @@ public:
 
     void render (
         sf::RenderWindow& window,
+        float elapsed_seconds,
         Player const& player,
         Ball const& ball,
         std::vector<RectEntity> const& bricks,
         std::uint32_t lives,
-        std::uint32_t score
+        std::uint32_t score,
+        EndPopupContent outcome
     ); 
+
+    void drawEndPopup(sf::RenderWindow& window, EndPopupContent content, float elapsed_seconds);
 
 private:
     void loadTexture(std::optional<sf::Texture>& target, std::string_view const& path, bool smooth);
@@ -40,6 +45,7 @@ private:
 private:
     sf::RectangleShape m_shape;
     sf::RectangleShape m_hud;
+    std::optional<EndPopup> m_end_popup;
 
     // Resources
     std::optional<sf::Font> m_font;

@@ -54,9 +54,11 @@ breakout::Game::Game() :
         sf::Vector2f{config::ball::speed_x, config::ball::speed_y}
     ),
     m_bricks (
-        createBlocks()
+        createBricks()
     ),
-    m_lives(config::game::lives) {}
+    m_lives(
+        config::game::lives
+    ) {}
 
 void breakout::Game::run() {
     sf::Clock frame_clock;
@@ -70,13 +72,23 @@ void breakout::Game::run() {
 
         const float clamped_dt = std::min(dt, 0.05f);
 
-        update(clamped_dt);
+        if(m_state != GameState::Won && m_state != GameState::Lost) {
+            update(clamped_dt);
+        }
 
-        m_renderer.render(m_window, m_player, m_ball, m_bricks, m_lives, m_score);
+        EndPopupContent outcome{EndPopupContent::None};
+        if(m_state == GameState::Won) {
+            outcome = EndPopupContent::Victory;
+        }
+        else if(m_state == GameState::Lost) {
+            outcome = EndPopupContent::Defeat;
+        }
+
+        m_renderer.render(m_window, clamped_dt, m_player, m_ball, m_bricks, m_lives, m_score, outcome);
     }
 }
 
-std::vector<breakout::RectEntity> breakout::Game::createBlocks() {
+std::vector<breakout::RectEntity> breakout::Game::createBricks() {
     std::vector<RectEntity> bricks;
     bricks.reserve(static_cast<std::size_t>(config::bricks::rows * config::bricks::cols));
 
@@ -101,6 +113,11 @@ void breakout::Game::processEvents() {
                 case sf::Keyboard::Key::Escape:
                     m_window.close();
                     break;
+                case sf::Keyboard::Key::R:
+                    if(m_state == GameState::Won || m_state == GameState::Lost) {
+                        resetGame();
+                    }
+                    break;
                 default:
                     break;
             }
@@ -109,38 +126,57 @@ void breakout::Game::processEvents() {
 }
 
 void breakout::Game::update(float dt) {
-        const float dir_x = readHorizontalInput();
+    const float dir_x = readHorizontalInput();
 
-        if(dir_x != go_nowhere && !m_running) {
-            m_running = true;
+    if((m_state != GameState::Playing)) {
+        if((dir_x == go_nowhere)) {
+            return;
         }
+        m_state = GameState::Playing;
+    }
+    
+    m_player.moveHorizontal(dir_x, dt, 0.f, config::window::width);
 
-        m_player.moveHorizontal(dir_x, dt, 0.f, config::window::width);
+    m_ball.update(dt, 0.f, config::window::width, 0.f); 
 
-        if(m_running) {
-            m_ball.update(dt, 0.f, config::window::width, 0.f);    
+    if(resolvePaddleCollision()) {
+        m_audio.playPaddleHitSfx();
+    }
+
+    auto brick_count = resolveBricksCollision(); 
+    if(brick_count && m_bricks.empty()) {
+        m_state = GameState::Won;
+    }
+
+    while (brick_count--) {
+        m_audio.playBrickHitSfx();
+    }
+
+    if(resolveFloorCollision()) {
+        if(--m_lives == 0) {
+            m_audio.playLoseSfx();
+            m_state = GameState::Lost;
         }
-
-        if(resolvePaddleCollision()) {
-            m_audio.playPaddleHitSfx();
-        }
-
-        auto brick_count = resolveBlocksCollision(); 
-        while (brick_count--) {
-            m_audio.playBrickHitSfx();
-        }
-
-        if(resolveFloorCollision()) {
+        else {
             m_audio.playLifeLostSfx();
-            m_lives--;
-            resetPositions();
-            m_running = false;
+            m_state = GameState::Idle;
         }
+        resetPositions();
+        
+    }
 }
 
 void breakout::Game::resetPositions() {
     m_player.setPosition({utils::centerAxis(config::window::width, config::player::width), config::player::pos_y});
     m_ball.setPosition({utils::centerAxis(config::window::width, config::ball::size), config::ball::pos_y});
+}
+
+void breakout::Game::resetGame() {
+    resetPositions();
+    m_bricks = createBricks();
+    m_lives = config::game::lives;
+    m_score = 0;
+    m_state = GameState::Reset;
 }
 
 bool breakout::Game::resolvePaddleCollision() {
@@ -160,7 +196,7 @@ bool breakout::Game::resolvePaddleCollision() {
     return false;
 }
 
-std::size_t breakout::Game::resolveBlocksCollision() {
+std::size_t breakout::Game::resolveBricksCollision() {
     const auto removed = std::erase_if(m_bricks, [&](auto const& brick) {
         return checkCollision(m_ball, brick);
     });
@@ -178,15 +214,15 @@ bool breakout::Game::resolveFloorCollision() {
 }
 
 float breakout::Game::readHorizontalInput() const {
-    float dir_x = 0.f;
+    float dir_x = go_nowhere;
 
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left) ||
         sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A)) {
-        dir_x -= 1.f;
+        dir_x += go_left;
     }
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right) ||
         sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D)) {
-        dir_x += 1.f;
+        dir_x += go_right;
     }
     return dir_x;
 }

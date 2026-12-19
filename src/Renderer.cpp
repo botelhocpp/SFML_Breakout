@@ -3,6 +3,11 @@
 
 #include "Renderer.hpp"
 
+#include <cstdint>
+#include <optional>
+#include <string_view>
+#include <vector>
+
 #include "Config.hpp"
 #include "Resources.hpp"
 
@@ -62,6 +67,15 @@ breakout::Renderer::Renderer() {
     m_hud.setOutlineColor(sf::Color(70, 80, 100));
 
     loadResources();
+
+    if (m_font.has_value()) {
+        m_end_popup.emplace(
+            *m_font,
+            sf::Vector2f{config::window::width, config::window::height},
+            "",
+            "Press R to Reset"
+        );
+    }
 }
 
 void breakout::Renderer::loadTexture(std::optional<sf::Texture>& target, std::string_view const& path, bool smooth) {
@@ -87,11 +101,13 @@ void breakout::Renderer::loadResources() {
 
 void breakout::Renderer::render (
     sf::RenderWindow& window,
+    float elapsed_seconds,
     Player const& player,
     Ball const& ball,
     std::vector<RectEntity> const& bricks,
     std::uint32_t lives,
-    std::uint32_t score
+    std::uint32_t score,
+    EndPopupContent outcome
 ) {
     window.clear(sf::Color::Black);
 
@@ -129,6 +145,10 @@ void breakout::Renderer::render (
             {config::bricks::width, config::bricks::height},
             brick.getPosition()
         );
+    }
+
+    if(outcome != EndPopupContent::None) {
+        drawEndPopup(window, outcome, elapsed_seconds);
     }
 
     window.display();
@@ -174,4 +194,12 @@ void breakout::Renderer::drawHearts(sf::RenderWindow& window, std::uint32_t live
             heart_fn
         );
     }
+}
+
+void breakout::Renderer::drawEndPopup(sf::RenderWindow& window, EndPopupContent content, float elapsed_seconds) {
+    if(!m_end_popup.has_value()) return;
+
+    m_end_popup->setContent(content);
+    m_end_popup->updatePulse(elapsed_seconds);
+    m_end_popup->draw(window);
 }

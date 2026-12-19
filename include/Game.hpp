@@ -14,6 +14,14 @@
 
 namespace breakout {
 
+enum class GameState {
+    Reset,
+    Idle,
+    Playing,
+    Won,
+    Lost
+};
+
 class Game {
 public:
     explicit Game();
@@ -23,7 +31,7 @@ public:
     void run();
 
 private:
-    std::vector<RectEntity> createBlocks();
+    std::vector<RectEntity> createBricks();
     
     void processEvents();
 
@@ -31,9 +39,11 @@ private:
 
     void resetPositions();
 
+    void resetGame();
+
     bool resolvePaddleCollision();
 
-    std::size_t resolveBlocksCollision();
+    std::size_t resolveBricksCollision();
 
     bool resolveFloorCollision();
 
@@ -42,13 +52,14 @@ private:
 private:
     sf::RenderWindow m_window;
     Renderer m_renderer;
+    AudioManager m_audio;
     Player m_player;
     Ball m_ball;
-    AudioManager m_audio;
     std::vector<RectEntity> m_bricks;
-    bool m_running{false};
+
     std::uint32_t m_lives;
     std::uint32_t m_score{0};
+    GameState m_state{GameState::Reset};
 };
 
 } // namespace breakout

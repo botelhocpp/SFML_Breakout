@@ -23,6 +23,8 @@ add_executable(breakout
     src/Player.cpp
     src/Ball.cpp
     src/Game.cpp
+    src/Popup.cpp
+    src/EndPopup.cpp
 )
 
 target_link_libraries(breakout PRIVATE
